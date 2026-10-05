@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ops Console — Wireframe</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#050a14;--bg2:#080f1c;--bg3:#0b1525;--card:#0d1a2d;--border:#112240;--border2:#1a3060;
+    --cyan:#00d4ff;--text:#c8d8f0;--dim:#4a6080;--mid:#7a9ab8;--white:#e8f4ff;
+    --green:#00ff88;--amber:#ffb300;--blue:#4488ff;--red:#ff4466;
+  }
+  html,body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;}
+  .mono{font-family:'Space Mono',monospace;}
+  .lbl{font-family:'Space Mono',monospace;font-size:11px;letter-spacing:1.8px;text-transform:uppercase;color:var(--dim);}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:10px;}
+  .card:hover.hov{border-color:var(--border2);}
+  .badge{font-family:'Space Mono',monospace;font-size:10px;font-weight:700;letter-spacing:1px;padding:2px 8px;border-radius:4px;border:1px solid;white-space:nowrap;}
+  ::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#1e293b;border-radius:10px}
+  .navitem{display:flex;justify-content:space-between;align-items:center;padding:8px 20px;font-size:13px;color:var(--dim);border-left:2px solid transparent;cursor:pointer}
+  .navitem:hover{color:var(--mid);background:var(--bg3)}
+  .navitem.on{color:var(--cyan);border-left-color:var(--cyan);background:#00d4ff0d}
+  .chip{font-family:'Space Mono',monospace;font-size:11px;padding:5px 12px;border-radius:6px;border:1px solid var(--border);color:var(--dim);cursor:pointer;background:transparent}
+  .chip.on{background:var(--cyan);border-color:var(--cyan);color:#000;font-weight:700}
+  .bar{height:4px;border-radius:4px;background:var(--border)}
+  .bar>i{display:block;height:100%;border-radius:4px}
+  .tab{display:none}.tab.on{display:block}
+  .sample{font-family:'Space Mono',monospace;font-size:9px;color:var(--amber);border:1px dashed #ffb30066;padding:1px 6px;border-radius:4px;letter-spacing:1px}
+  .hm{width:100%;aspect-ratio:1;border-radius:2px}
+</style>
+</head>
+<body>
+<div class="flex min-h-screen">
+
+  <!-- SIDEBAR -->
+  <aside class="hidden md:flex flex-col w-60 shrink-0 border-r py-6 sticky top-0 h-screen" style="background:var(--bg2);border-color:var(--border)">
+    <div class="px-5 mb-8">
+      <div class="text-[15px] font-bold" style="color:var(--white)">NEXT IDEA LAB<span style="color:var(--cyan)">_</span></div>
+      <div class="lbl mt-1">Ops Console</div>
+    </div>
+    <div class="lbl px-5 pb-2 mb-2 border-b" style="border-color:var(--border)">Views</div>
+    <div class="navitem on" data-tab="overview"><span>Overview</span></div>
+    <div class="navitem" data-tab="projects"><span>Projects</span><span class="mono text-[11px] px-1.5 rounded-full border" style="border-color:var(--border);background:var(--bg3)" id="navCount">0</span></div>
+    <div class="navitem" data-tab="devlog"><span>Dev Log</span></div>
+    <div class="navitem" data-tab="revenue"><span>Revenue</span><span class="text-[10px]">🔒</span></div>
+    <div class="navitem" data-tab="ideas"><span>Idea Vault</span><span class="text-[10px]">🔒</span></div>
+    <div class="lbl px-5 pb-2 mt-8 mb-2 border-b" style="border-color:var(--border)">Data Sources</div>
+    <div class="px-5 py-1 text-[12px] flex items-center gap-2"><i class="w-1.5 h-1.5 rounded-full" style="background:var(--green)"></i>Notion<span class="ml-auto mono text-[10px]" style="color:var(--dim)">live</span></div>
+    <div class="px-5 py-1 text-[12px] flex items-center gap-2"><i class="w-1.5 h-1.5 rounded-full" style="background:var(--green)"></i>Vercel<span class="ml-auto mono text-[10px]" style="color:var(--dim)">live</span></div>
+    <div class="px-5 py-1 text-[12px] flex items-center gap-2"><i class="w-1.5 h-1.5 rounded-full" style="background:var(--amber)"></i>GA4<span class="ml-auto mono text-[10px]" style="color:var(--dim)">auth 필요</span></div>
+    <div class="px-5 py-1 text-[12px] flex items-center gap-2"><i class="w-1.5 h-1.5 rounded-full" style="background:var(--amber)"></i>GitHub<span class="ml-auto mono text-[10px]" style="color:var(--dim)">token 필요</span></div>
+    <div class="mt-auto px-5">
+      <div class="lbl mb-1">Last sync</div>
+      <div class="mono text-[11px]" style="color:var(--mid)">2026.10.05 06:00 KST</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="flex-1 min-w-0 px-5 md:px-10 py-8">
+
+    <!-- Header -->
+    <div class="flex flex-wrap justify-between items-end gap-4 mb-8">
+      <div>
+        <div class="mono text-[12px] mb-3 tracking-wider" style="color:var(--dim)">Home › Devlog › <span style="color:var(--cyan)">OPS</span></div>
+        <div class="text-4xl font-bold tracking-tight" style="color:var(--white)">Ops Console.<span style="color:var(--cyan)">_</span></div>
+        <div class="lbl mt-1">포트폴리오 전체 / 관리자 전용</div>
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="badge" style="color:var(--green);border-color:#00ff8844;background:#00ff8811">ADMIN</span>
+        <button class="mono text-[11px] font-bold tracking-widest" style="color:var(--cyan)">LOGOUT</button>
+      </div>
+    </div>
+
+    <!-- ============ OVERVIEW ============ -->
+    <section class="tab on" id="tab-overview">
+
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-8" id="kpis"></div>
+
+      <div class="grid lg:grid-cols-3 gap-5 mb-8">
+        <!-- Attention -->
+        <div class="card p-5 lg:col-span-2">
+          <div class="flex justify-between items-center mb-4">
+            <div class="lbl">Needs Attention — 지금 손봐야 할 것</div>
+            <span class="badge" style="color:var(--red);border-color:#ff446644" id="attnCount"></span>
+          </div>
+          <div id="attention" class="space-y-2"></div>
+        </div>
+        <!-- Funnel -->
+        <div class="card p-5">
+          <div class="lbl mb-4">Stage Funnel</div>
+          <div id="funnel" class="space-y-3"></div>
+          <div class="lbl mt-6 mb-3">Payment Ready</div>
+          <div id="payments" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-3 gap-5 mb-8">
+        <div class="card p-5 lg:col-span-2">
+          <div class="flex justify-between items-center mb-4">
+            <div class="lbl">Build Activity · 26주</div><span class="sample">SAMPLE · GitHub 연동 전</span>
+          </div>
+          <div id="heat" class="grid gap-[3px]" style="grid-template-columns:repeat(26,1fr)"></div>
+        </div>
+        <div class="card p-5">
+          <div class="flex justify-between items-center mb-4">
+            <div class="lbl">Stack Usage</div>
+          </div>
+          <div id="stack" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="card p-5">
+        <div class="flex justify-between items-center mb-4">
+          <div class="lbl">Recent Build Log</div>
+          <button class="mono text-[11px]" style="color:var(--cyan)" onclick="go('devlog')">전체 보기 →</button>
+        </div>
+        <div id="recentLogs" class="relative pl-5 space-y-5 border-l" style="border-color:var(--border2)"></div>
+      </div>
+    </section>
+
+    <!-- ============ PROJECTS ============ -->
+    <section class="tab" id="tab-projects">
+      <div class="flex flex-wrap gap-2 mb-3" id="stageChips"></div>
+      <div class="flex flex-wrap gap-2 mb-6" id="tierChips"></div>
+      <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4" id="grid"></div>
+    </section>
+
+    <!-- ============ DEVLOG ============ -->
+    <section class="tab" id="tab-devlog">
+      <div class="flex flex-wrap items-center gap-2 mb-6">
+        <button class="chip on">ALL</button><button class="chip">기능추가</button><button class="chip">버그수정</button><button class="chip">배포</button><button class="chip">기획</button>
+        <button class="mono text-[11px] font-bold ml-auto px-3 py-1.5 rounded-md" style="background:var(--cyan);color:#000">+ ADD LOG</button>
+      </div>
+      <div class="grid lg:grid-cols-3 gap-5">
+        <div class="card p-6 lg:col-span-2">
+          <div class="lbl mb-5">Timeline</div>
+          <div id="timeline" class="relative pl-5 space-y-6 border-l" style="border-color:var(--border2)"></div>
+        </div>
+        <div class="space-y-5">
+          <div class="card p-5">
+            <div class="lbl mb-3">이번 주 투입 (Hours)</div>
+            <div class="mono text-3xl font-bold" style="color:var(--white)">— <span class="text-sm" style="color:var(--dim)">h</span></div>
+            <div class="text-[12px] mt-2" style="color:var(--dim)">Notion Dev Log의 Hours를 집계합니다.</div>
+          </div>
+          <div class="card p-5">
+            <div class="lbl mb-3">Notion Dev Log 통합 방식</div>
+            <div class="text-[12px] leading-relaxed" style="color:var(--mid)">신규 로그는 사이트에서 작성 → Firestore 저장. 기존 Notion Dev Log는 1회 이관 후 읽기 전용.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- placeholders -->
+    <section class="tab" id="tab-revenue"><div class="card p-10 text-center"><div class="lbl">Revenue — 기존 REVENUE TRACKER / HISTORY 이전 (관리자 전용)</div></div></section>
+    <section class="tab" id="tab-ideas"><div class="card p-10 text-center"><div class="lbl">Idea Vault — 기존 기능 이전 (관리자 전용)</div></div></section>
+
+    <div class="mt-10 text-[11px] mono" style="color:var(--dim)">※ 프로젝트 데이터는 Notion Projects [NIL] 실제 값. 트래픽·활동 차트는 <span class="sample">SAMPLE</span> (GA4·GitHub 연결 후 실데이터).</div>
+  </main>
+</div>
+
+<script>
+const P = [
+ // name, stage, tier, health, deploy, revenue, pay, next, stack, type, status
+ ["Clauze","Live","A","정상","배포됨","구독","연동 완료","구글 서치 콘솔 등록 + 유입 채널 1개 확정",["Next.js","Firebase","Vercel"],"외부 수익"],
+ ["HonestPick","Live","A","주의","배포됨","제휴","해당 없음","Amazon Associates 180일 룰 진행 상태 확인",["Next.js","Supabase","Vercel"],"외부 수익"],
+ ["Lineup","Building","A","주의","미배포","구독","설계만","타 대행사 1곳에 유료 파일럿 제안서 발송",["Next.js","Supabase","Vercel"],"B2B 영업"],
+ ["The Canteen","Building","A","정상","미배포","캠페인 매출","설계만","전면 재구성",["Next.js","Firebase","Vercel"],"B2B 영업"],
+ ["PopupMap","Live","B","정상","배포됨","없음","없음","수익 경로 1개 결정 (광고, 제휴, 스폰서)",["Next.js","Supabase","Prisma","Vercel"],"트래픽·광고"],
+ ["FaceLab","Live","B","정상","배포됨","광고","없음","업데이트",["Next.js","Firebase","Vercel"],"트래픽·광고"],
+ ["Next Idea Lab Website","Live","B","정상","배포됨","없음","해당 없음","구글 서치 콘솔 등록 (2026-05-05부터 미완)",["Next.js","Firebase"],"트래픽·광고"],
+ ["VibeRef","Live","B","주의","배포됨","없음","없음","크롬 웹스토어 심사 요청 + 가격 모델 결정",["Next.js","Supabase"],"외부 수익"],
+ ["Class Boost","Live","B","주의","배포됨","없음","해당 없음","프로세스 재검토",["—"],"클라이언트 작업"],
+ ["거상자원 웹사이트","Live","B","정상","배포됨","없음","해당 없음","계약·운영 상태 확인",["Vercel"],"클라이언트 작업"],
+ ["Pace","Building","B","정상","미배포","비용 절감","해당 없음","Firebase 프로젝트와 Rules 확인 후 Phase 1 착수",["Next.js","Firebase","Vercel"],"내부 도구"],
+ ["오픈가게 (OpenMyShop)","Building","—","주의","미배포","구독","설계만","Firebase Admin 기반 서버 인증과 보호 경로 구현",["Next.js","Firebase"],"외부 수익"],
+ ["Lucifer Website","Idea","B","주의","미배포","없음","해당 없음","홈페이지 기획안 초안 작성",["—"],"외부 수익"],
+ ["Vantage","Idea","B","정상","미배포","비용 절감","해당 없음","admin-os 정산 모듈과 통합할지 결정",["Flutter","Supabase"],"내부 도구"],
+ ["PageOne","Parked","B","주의","미배포","거래 수수료","설계만","재개 조건 충족 전까지 없음",["Next.js","Firebase","Vercel"],"외부 수익"],
+ ["ViewPoint","Parked","C","정상","미배포","거래 수수료","설계만","재개 조건 충족 전까지 없음",["Next.js","Supabase","Prisma","Vercel"],"외부 수익"],
+ ["BidMaster","Parked","C","주의","배포됨","없음","없음","재개 조건 충족 전까지 없음",["Next.js","Firebase"],"외부 수익"],
+ ["admin-os","Parked","C","막힘","배포 오류","비용 절감","해당 없음","Pace, Vantage와 중복되는 모듈을 정리해 정본 결정",["Next.js","Supabase"],"내부 도구"],
+ ["ESG 리포트 자동 생성","Parked","C","막힘","미배포","없음","없음","재개 조건 충족 전까지 없음",["—"],"B2B 영업"],
+ ["GolfCast","Dropped","C","막힘","중단","광고","해당 없음","서비스 / 배포 중지",["Flutter"],"트래픽·광고"],
+ ["K-Rank","Dropped","C","막힘","중단","제휴","해당 없음","없음 (HonestPick으로 통합)",["Next.js","Firebase","Vercel"],"트래픽·광고"],
+ ["Bit Atlas","Dropped","C","막힘","배포됨","없음","없음","서비스 / 배포 중지",["—"],"—"],
+ ["Grace Stream","Dropped","C","막힘","미배포","없음","없음","재개 조건 충족 전까지 없음",["—"],"—"],
+].map(r=>({name:r[0],stage:r[1],tier:r[2],health:r[3],deploy:r[4],rev:r[5],pay:r[6],next:r[7],stack:r[8],type:r[9]}));
+
+const stageC={Idea:'var(--blue)',Building:'var(--amber)',Live:'var(--green)',Parked:'var(--dim)',Dropped:'var(--red)'};
+const healthC={'정상':'var(--green)','주의':'var(--amber)','막힘':'var(--red)'};
+const tierC={A:'var(--red)',B:'var(--amber)',C:'var(--dim)','—':'var(--dim)'};
+const $=id=>document.getElementById(id);
+const badge=(t,c)=>`<span class="badge" style="color:${c};border-color:${c}55;background:${c}14">${t}</span>`;
+
+// pseudo traffic (SAMPLE)
+function spark(seed,color){let a=[],v=20+seed%15;for(let i=0;i<14;i++){v=Math.max(4,v+((seed*(i+3)*7919)%11)-5);a.push(v)}
+ const m=Math.max(...a),pts=a.map((y,i)=>`${i*7.6},${28-(y/m)*24}`).join(' ');
+ return `<svg width="100" height="30" viewBox="0 0 100 30"><polyline fill="none" stroke="${color}" stroke-width="1.5" points="${pts}"/></svg>`}
+
+// ---- KPIs
+const active=P.filter(p=>['Live','Building'].includes(p.stage));
+const live=P.filter(p=>p.stage==='Live');
+const monetized=live.filter(p=>p.pay==='연동 완료').length;
+const blocked=P.filter(p=>p.health==='막힘'&&!['Dropped','Parked'].includes(p.stage)).length;
+const kp=[
+ ['Active (Live+Building)',active.length,'var(--cyan)',`${live.length} live · ${active.length-live.length} building`],
+ ['방문자 7d','—','var(--blue)','GA4 연결 후'],
+ ['결제 연동 완료',`${monetized}/${live.length}`,'var(--green)','Live 프로젝트 기준'],
+ ['수익 경로 없음 (Live)',live.filter(p=>p.rev==='없음').length,'var(--amber)','돈 안 버는 라이브'],
+ ['배포 오류',P.filter(p=>p.deploy==='배포 오류').length,'var(--red)','Vercel 기준']];
+$('kpis').innerHTML=kp.map(k=>`<div class="card p-4"><div class="lbl mb-2">${k[0]}</div><div class="mono text-3xl font-bold" style="color:${k[2]}">${k[1]}</div><div class="text-[11px] mt-1" style="color:var(--dim)">${k[3]}</div></div>`).join('');
+
+// ---- Attention rules
+const attn=[];
+P.forEach(p=>{
+ if(p.deploy==='배포 오류') attn.push([p,'배포 오류','var(--red)']);
+ if(p.tier==='A'&&p.pay!=='연동 완료') attn.push([p,'Tier A인데 결제 미연동','var(--amber)']);
+ if(p.stage==='Live'&&p.rev==='없음') attn.push([p,'Live인데 수익 경로 없음','var(--amber)']);
+ if(p.stage==='Building'&&p.health==='주의') attn.push([p,'Building 중 Health 주의','var(--amber)']);
+});
+const sev={'var(--red)':0,'var(--amber)':1};
+const byP=new Map();attn.forEach(([p,why,c])=>{const e=byP.get(p.name)||{p,whys:[],c};e.whys.push(why);if(sev[c]<sev[e.c])e.c=c;byP.set(p.name,e)});
+const att=[...byP.values()].sort((a,b)=>sev[a.c]-sev[b.c]);
+$('attnCount').textContent=att.length+' 건';
+$('attention').innerHTML=att.slice(0,6).map(({p,whys,c})=>{const why=whys.join(' · ');return`
+ <div class="flex items-center gap-3 p-3 rounded-lg" style="background:var(--bg3);border-left:3px solid ${c}">
+  <div class="min-w-0 flex-1"><div class="text-[13px] font-medium truncate" style="color:var(--white)">${p.name}</div>
+  <div class="text-[11px] truncate" style="color:var(--dim)">→ ${p.next}</div></div>
+  <div class="mono text-[10px] text-right shrink-0 max-w-[45%]" style="color:${c}">${why}</div></div>`}).join('')+(att.length>6?`<button class="mono text-[11px] pt-1" style="color:var(--cyan)" onclick="go('projects')">+ ${att.length-6}건 더 보기 →</button>`:'');
+
+// ---- Funnel / payments
+const st=['Idea','Building','Live','Parked','Dropped'];
+$('funnel').innerHTML=st.map(s=>{const n=P.filter(p=>p.stage===s).length;return `<div><div class="flex justify-between text-[12px] mb-1"><span style="color:var(--mid)">${s}</span><span class="mono" style="color:${stageC[s]}">${n}</span></div><div class="bar"><i style="width:${n/P.length*100}%;background:${stageC[s]}"></i></div></div>`}).join('');
+const pays=['연동 완료','설계만','없음'];
+$('payments').innerHTML=pays.map(s=>{const n=P.filter(p=>p.pay===s).length;const c=s==='연동 완료'?'var(--green)':s==='설계만'?'var(--amber)':'var(--red)';return `<div class="flex justify-between text-[12px]"><span style="color:var(--mid)">${s}</span><span class="mono" style="color:${c}">${n}</span></div>`}).join('');
+
+// ---- Heatmap (sample)
+let h='';for(let w=0;w<26;w++){h+='<div class="flex flex-col gap-[3px]">';for(let d=0;d<7;d++){const v=((w*31+d*17+(w*d)%7)%9);const a=v>6?'ff':v>4?'99':v>2?'44':'18';h+=`<div class="hm" style="background:#00d4ff${a.length==2?a:'18'}"></div>`}h+='</div>'}
+$('heat').innerHTML=h;
+
+// ---- Stack usage
+const sc={};P.forEach(p=>p.stack.forEach(s=>{if(s!=='—')sc[s]=(sc[s]||0)+1}));
+const smax=Math.max(...Object.values(sc));
+$('stack').innerHTML=Object.entries(sc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="flex items-center gap-3 text-[12px]"><span class="w-20 truncate" style="color:var(--mid)">${k}</span><div class="bar flex-1"><i style="width:${v/smax*100}%;background:var(--cyan)"></i></div><span class="mono w-5 text-right" style="color:var(--dim)">${v}</span></div>`).join('');
+
+// ---- Logs (실제 nextidealab 구현 로그 기반)
+const tagC={'기능추가':'var(--cyan)','버그수정':'var(--red)','배포':'var(--green)','기획':'var(--amber)','기타':'var(--dim)'};
+const logs=[
+ ['2026.08.01','Next Idea Lab Website','버그수정','SPA 404 에러 해결 — vercel.json rewrites 추가, sitemap.xml 생성'],
+ ['2026.07.26','Next Idea Lab Website','버그수정','랜딩 Projects/Insights 정렬 개선 — createdAt·updatedAt·date 클라이언트 정렬'],
+ ['2026.06.14','Next Idea Lab Website','기능추가','RECENT BUILD LOG 날짜/프로젝트/태그 필터 컨트롤 추가'],
+ ['2026.06.13','Next Idea Lab Website','버그수정','빌드 로그 날짜 표시를 KST 실제 날짜 포맷으로 변경'],
+ ['2026.04.28','Next Idea Lab Website','배포','전체 Devlog 대시보드 구현 완료 — Firestore 실시간, Admin Auth, 수익 차트']];
+const logHtml=l=>`<div class="relative"><i class="absolute -left-[26px] top-1.5 w-2 h-2 rounded-full" style="background:${tagC[l[2]]}"></i>
+ <div class="flex flex-wrap items-center gap-2 mb-1"><span class="mono text-[11px]" style="color:var(--dim)">${l[0]}</span>${badge(l[2],tagC[l[2]])}<span class="text-[12px]" style="color:var(--mid)">${l[1]}</span></div>
+ <div class="text-[13px]" style="color:var(--text)">${l[3]}</div></div>`;
+$('recentLogs').innerHTML=logs.slice(0,3).map(logHtml).join('');
+$('timeline').innerHTML=logs.map(logHtml).join('');
+
+// ---- Projects grid + filters
+let fs='ALL',ft='ALL';
+function chips(){ $('stageChips').innerHTML=['ALL',...st].map(s=>`<button class="chip ${fs===s?'on':''}" onclick="fs='${s}';render()">${s.toUpperCase()}</button>`).join('');
+ $('tierChips').innerHTML=['ALL','A','B','C'].map(s=>`<button class="chip ${ft===s?'on':''}" onclick="ft='${s}';render()">${s==='ALL'?'TIER ALL':'TIER '+s}</button>`).join('');}
+function render(){chips();
+ const L=P.filter(p=>(fs==='ALL'||p.stage===fs)&&(ft==='ALL'||p.tier===ft));
+ $('grid').innerHTML=L.map((p,i)=>{const sc2=stageC[p.stage];return `
+ <div class="card hov p-5 relative overflow-hidden">
+  <div class="absolute top-0 left-0 right-0 h-[2px]" style="background:${sc2}"></div>
+  <div class="flex justify-between items-start gap-2 mb-3">
+   <div class="text-[15px] font-bold leading-tight" style="color:var(--white)">${p.name}</div>
+   ${badge(p.stage.toUpperCase(),sc2)}
+  </div>
+  <div class="flex flex-wrap gap-1.5 mb-3">
+   ${badge('TIER '+p.tier,tierC[p.tier])}
+   <span class="badge" style="color:${healthC[p.health]};border-color:${healthC[p.health]}55">● ${p.health}</span>
+   ${badge(p.deploy,p.deploy==='배포됨'?'var(--green)':p.deploy==='배포 오류'?'var(--red)':'var(--dim)')}
+  </div>
+  <div class="grid grid-cols-2 gap-2 text-[11px] mb-3">
+   <div><div class="lbl" style="font-size:9px">Revenue</div><div style="color:var(--mid)">${p.rev}</div></div>
+   <div><div class="lbl" style="font-size:9px">Payment</div><div style="color:${p.pay==='연동 완료'?'var(--green)':p.pay==='없음'?'var(--red)':'var(--mid)'}">${p.pay}</div></div>
+  </div>
+  <div class="flex items-center justify-between mb-3"><div><div class="lbl" style="font-size:9px">Visitors 14d</div><span class="sample">SAMPLE</span></div>${spark(i*13+p.name.length,sc2)}</div>
+  <div class="mono text-[11px] pt-3 border-t" style="color:var(--cyan);border-color:var(--border)">→ NEXT ${p.next}</div>
+ </div>`}).join('');
+ $('navCount').textContent=P.length;}
+render();
+
+// ---- Tabs
+function go(t){document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.id==='tab-'+t));
+ document.querySelectorAll('.navitem').forEach(e=>e.classList.toggle('on',e.dataset.tab===t));window.scrollTo(0,0)}
+document.querySelectorAll('.navitem').forEach(e=>e.onclick=()=>go(e.dataset.tab));
+</script>
+</body>
+</html>
