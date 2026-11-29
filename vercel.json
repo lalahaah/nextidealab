@@ -1,5 +1,13 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     { "source": "/(.*)", "destination": "/" }
-  ]
+  ],
+  "schedules": {
+    "publish-insights": {
+      "schedule": "0 1 * * *",
+      "path": "/api/publish-insights",
+      "requestMethod": "GET"
+    }
+  }
 }

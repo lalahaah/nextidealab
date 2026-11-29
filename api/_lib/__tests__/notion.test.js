@@ -58,7 +58,7 @@ test('listApproved queries 상태 = 승인 and maps pages to drafts', async () =
 test('listApproved follows pagination', async () => {
   let n = 0;
   const { calls, fetchImpl } = stub([
-    [isQuery, (c) => (n++ === 0
+    [isQuery, () => (n++ === 0
       ? json({ results: [page('p1')], has_more: true, next_cursor: 'c2' })
       : json({ results: [page('p2')], has_more: false }))],
     [isMarkdown, () => json({ markdown: 'x' })],
