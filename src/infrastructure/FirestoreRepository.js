@@ -25,11 +25,11 @@ export class FirestoreRepository {
         return await deleteDoc(docRef);
     }
 
-    subscribe(callback) {
+    subscribe(callback, onError) {
         const q = query(this.ref);
         return onSnapshot(q, (snapshot) => {
             const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
             callback(data);
-        });
+        }, onError);
     }
 }

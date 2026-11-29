@@ -1,20 +1,28 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Lock, Key } from 'lucide-react';
+import { Lock } from 'lucide-react';
+import { signInAsAdmin, describeAuthError, isSilentAuthError } from '../../infrastructure/AdminAuth';
 import { cn } from '../components/CommonUI';
 
-export const AdminAuthView = ({ onAuthorize }) => {
-    const [password, setPassword] = useState('');
-    const [error, setError] = useState(false);
+// 관리자 인증은 Google 로그인 + Firestore `admins/{uid}` 등록 여부로 판정한다.
+// 성공하면 AppContext 의 onAuthStateChanged 가 isAdmin 을 갱신해 화면이 전환된다.
+export const AdminAuthView = () => {
+    const [error, setError] = useState('');
+    const [loading, setLoading] = useState(false);
 
-    const handleSubmit = (e) => {
-        e.preventDefault();
-        if (password === '253004') {
-            onAuthorize();
-        } else {
-            setError(true);
-            setPassword('');
-            setTimeout(() => setError(false), 2000);
+    const handleGoogleLogin = async () => {
+        if (loading) return;
+        setLoading(true);
+        setError('');
+        try {
+            await signInAsAdmin();
+        } catch (err) {
+            if (!isSilentAuthError(err)) {
+                setError(describeAuthError(err));
+                setTimeout(() => setError(''), 4000);
+            }
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -44,32 +52,23 @@ export const AdminAuthView = ({ onAuthorize }) => {
                     This area is for Next Idea Lab administrators only.
                 </p>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className={cn(
-                        "relative group transition-all duration-300",
-                        error ? "animate-shake" : ""
-                    )}>
-                        <Key size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 group-focus-within:text-cyan-400" />
-                        <input
-                            type="password"
-                            placeholder="E n t e r   M a s t e r   K e y"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            className={cn(
-                                "w-full bg-[#0a0f1d] border border-white/10 rounded-xl py-4 pl-12 pr-4 text-center text-sm font-mono tracking-[0.5em] focus:border-cyan-500/50 outline-none transition-all",
-                                error ? "border-red-500/50 text-red-400" : "text-white"
-                            )}
-                            autoFocus
-                        />
-                    </div>
-
+                <div className="space-y-4">
                     <button
-                        type="submit"
-                        className="w-full py-4 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold uppercase text-[11px] tracking-[0.2em] rounded-xl transition-all shadow-lg shadow-cyan-500/20 active:scale-[0.98]"
+                        type="button"
+                        onClick={handleGoogleLogin}
+                        disabled={loading}
+                        className={cn(
+                            "w-full py-4 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold uppercase text-[11px] tracking-[0.2em] rounded-xl transition-all shadow-lg shadow-cyan-500/20 active:scale-[0.98] disabled:opacity-60",
+                            error ? "animate-shake" : ""
+                        )}
                     >
-                        Authorize Session
+                        {loading ? 'Verifying...' : 'Sign in with Google'}
                     </button>
-                </form>
+
+                    {error && (
+                        <p role="alert" className="text-[11px] font-mono text-red-400">{error}</p>
+                    )}
+                </div>
             </div>
         </motion.div>
     );

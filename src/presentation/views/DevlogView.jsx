@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { db, auth } from '../../infrastructure/FirebaseConfig';
 import { collection, onSnapshot, addDoc, serverTimestamp, updateDoc, doc, query, where, getDocs, deleteDoc } from 'firebase/firestore';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { signOut } from 'firebase/auth';
+import { signInAsAdmin, describeAuthError, isSilentAuthError } from '../../infrastructure/AdminAuth';
+import { useApp } from '../context/AppContext';
 import { Github, ExternalLink, Edit2 } from 'lucide-react';
 
 const formatLogDate = (timestamp) => {
@@ -31,9 +33,9 @@ export default function DevlogView() {
   const [viewAllLogs, setViewAllLogs] = useState(false);
 
   // Auth & Admin State
-  const [isAdmin, setIsAdmin] = useState(false);
+  // 관리자 여부는 AppContext 에서 판정 (익명 계정 제외 + admins/{uid} 등록 확인)
+  const { isAdmin } = useApp();
   const [loginError, setLoginError] = useState('');
-  const [loginForm, setLoginForm] = useState({ email: '', password: '' });
 
   // Modal State
   const [modalType, setModalType] = useState(null); // 'project' | 'edit_project' | 'log' | 'edit_log' | 'login' | 'view_logs' | 'idea' | null
@@ -82,11 +84,6 @@ export default function DevlogView() {
   };
 
   useEffect(() => {
-    // Auth Listener
-    const unsubAuth = onAuthStateChanged(auth, (user) => {
-      setIsAdmin(!!user);
-    });
-
     // Projects Real-time Sync
     const colProjects = collection(db, 'devlog_projects');
     const unsubProjects = onSnapshot(colProjects, (snapshot) => {
@@ -180,7 +177,6 @@ export default function DevlogView() {
     }
 
     return () => {
-      unsubAuth();
       unsubProjects();
       unsubLogs();
       unsubIdeas();
@@ -204,16 +200,14 @@ export default function DevlogView() {
       .map(([month, amount]) => ({ month: month.split('-')[1], fullMonth: month, amount }));
   }, [projects, isAdmin]);
 
-  const handleLogin = async (e) => {
-    e.preventDefault();
+  const handleLogin = async () => {
     setLoginError('');
     setIsSaving(true);
     try {
-      await signInWithEmailAndPassword(auth, loginForm.email, loginForm.password);
+      await signInAsAdmin();
       setModalType(null);
-      setLoginForm({ email: '', password: '' });
     } catch (err) {
-      setLoginError('인증 실패: 이메일 또는 비밀번호를 확인하세요.');
+      if (!isSilentAuthError(err)) setLoginError(describeAuthError(err));
     } finally {
       setIsSaving(false);
     }
@@ -1257,20 +1251,12 @@ export default function DevlogView() {
             </div>
 
             {modalType === 'login' && (
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div className="space-y-1">
-                  <div className="text-[10px] uppercase tracking-widest pl-1" style={{ color: COLORS.textDim, fontFamily: FONTS.mono }}>Email</div>
-                  <input required type="email" placeholder="admin@example.com" className="w-full p-3 rounded text-sm" value={loginForm.email} onChange={e => setLoginForm({...loginForm, email: e.target.value})} />
-                </div>
-                <div className="space-y-1">
-                  <div className="text-[10px] uppercase tracking-widest pl-1" style={{ color: COLORS.textDim, fontFamily: FONTS.mono }}>Password</div>
-                  <input required type="password" placeholder="••••••••" className="w-full p-3 rounded text-sm" value={loginForm.password} onChange={e => setLoginForm({...loginForm, password: e.target.value})} />
-                </div>
+              <div className="space-y-4">
                 {loginError && <div className="text-[10px] text-red-400 font-bold pl-1">{loginError}</div>}
-                <button disabled={isSaving} className="w-full py-3.5 rounded font-bold transition-all text-sm mt-4" style={{ backgroundColor: COLORS.cyan, color: '#000', fontFamily: FONTS.mono }}>
-                  {isSaving ? 'AUTHENTICATING...' : 'LOGIN'}
+                <button type="button" onClick={handleLogin} disabled={isSaving} className="w-full py-3.5 rounded font-bold transition-all text-sm mt-4" style={{ backgroundColor: COLORS.cyan, color: '#000', fontFamily: FONTS.mono }}>
+                  {isSaving ? 'AUTHENTICATING...' : 'SIGN IN WITH GOOGLE'}
                 </button>
-              </form>
+              </div>
             )}
 
             {(modalType === 'project' || modalType === 'edit_project') && isAdmin && (
