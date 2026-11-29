@@ -51,25 +51,31 @@ function cleanProse(text) {
     return `${NUL}${kept.length - 1}${NUL}`;
   };
 
-  let out = text.replace(/(`+)(?!`)[\s\S]*?[^`]\1(?!`)/g, keep);
+  // Inline code is protected only when it is certainly code for the renderer too:
+  // one line, and the opening backtick is not backslash-escaped (even backslash count).
+  let out = text.replace(/(?<=(?<!\\)(?:\\\\)*)(`+)(?!`)[^\n]*?[^`\n]\1(?!`)/g, keep);
 
-  out = out
-    .replace(/<script\b[\s\S]*?(?:<\/script\s*>|$)/gi, '')
-    .replace(/<style\b[\s\S]*?(?:<\/style\s*>|$)/gi, '')
-    .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
-    .replace(/<(?:javascript|data|vbscript):[^>]*>/gi, '')
-    .replace(/<(?:https?:\/\/|mailto:)[^>\s]+>/gi, keep)
-    .replace(/<[!?][^>]*>/g, '')
-    .replace(/<\/?[a-zA-Z][^>]*>/g, '');
-
-  out = out.replace(
-    /(!?)\[([^\]]*)\]\((<[^>]*>|(?:[^()\s]|\([^()]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g,
-    (match, _bang, label, dest) => (isSafeDest(dest) ? match : label),
-  );
-
-  out = out.replace(/^ {0,3}\[[^\]]+\]:[ \t]*(<[^>]*>|\S+)[^\n]*(?:\n|$)/gm, (match, dest) =>
-    isSafeDest(dest) ? match : '',
-  );
+  // Removing a tag can assemble a new one (<<b>script>), so repeat until stable.
+  for (let pass = 0; pass < 20; pass++) {
+    const before = out;
+    out = out
+      .replace(/<script\b[\s\S]*?(?:<\/script\s*>|$)/gi, '')
+      .replace(/<style\b[\s\S]*?(?:<\/style\s*>|$)/gi, '')
+      .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+      .replace(/<(?:javascript|data|vbscript):[^>]*>/gi, '')
+      .replace(/<(?:https?:\/\/|mailto:)[^>\s]+>/gi, keep)
+      .replace(/<[!?][^>]*>/g, '')
+      .replace(/<\/?[a-zA-Z][^>]*>/g, '')
+      .replace(
+        /(!?)\[([^\]]*)\]\(\s*(<[^>]*>|(?:[^()\s]|\([^()]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g,
+        (match, _bang, label, dest) => (isSafeDest(dest) ? match : label),
+      )
+      .replace(/^ {0,3}\[[^\]]+\]:\s*(<[^>]*>|\S+)[^\n]*(?:\n|$)/gm, (match, dest) =>
+        isSafeDest(dest) ? match : '',
+      );
+    if (out === before) break;
+    if (pass === 19) out = out.replace(/</g, '&lt;'); // never converged: neutralise what is left
+  }
 
   const restore = new RegExp(`${NUL}(\\d+)${NUL}`, 'g');
   return out.replace(restore, (_m, i) => kept[Number(i)]);
