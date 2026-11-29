@@ -56,6 +56,10 @@ service cloud.firestore {
     match /devlog_ideas/{docId} {
       allow read, write: if isAdmin();
     }
+    // 수익 데이터(revenue / targetMRR / revenueHistory): 공개 문서와 분리된 관리자 전용 컬렉션
+    match /devlog_revenue/{docId} {
+      allow read, write: if isAdmin();
+    }
 
     // 그 외 모든 경로는 기본 차단
     match /{document=**} {
