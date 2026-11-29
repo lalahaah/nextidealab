@@ -74,8 +74,11 @@ function cleanProse(text) {
         isSafeDest(dest) ? match : '',
       );
     if (out === before) break;
-    if (pass === 19) out = out.replace(/</g, '&lt;'); // never converged: neutralise what is left
   }
+
+  // Whatever still looks like the start of a tag (e.g. an unterminated one) is shown as text.
+  // Escaping cannot assemble a new tag, so this is the guarantee the loop above only approaches.
+  out = out.replace(/<(?=[a-zA-Z/!?])/g, '&lt;');
 
   const restore = new RegExp(`${NUL}(\\d+)${NUL}`, 'g');
   return out.replace(restore, (_m, i) => kept[Number(i)]);

@@ -57,3 +57,15 @@ test('leaves ordinary markdown unchanged', () => {
   const md = '## 제목\n\n- 항목 **굵게** [링크](https://example.com)';
   assert.equal(sanitizeMarkdown(md), md);
 });
+
+test('an unterminated tag is neutralised instead of left as markup', () => {
+  const out = sanitizeMarkdown('앞 <img src=x onerror=alert(1) 뒤');
+  assert.ok(!out.includes('<img'));
+  assert.ok(out.includes('앞') && out.includes('뒤'));
+});
+
+test('no tag-like "<" survives outside code, autolinks and fences', () => {
+  const out = sanitizeMarkdown('`<i>` <https://a.b> <<b>script>x</script> <div');
+  assert.ok(!/<(?![i>]|\/i>|https:\/\/a\.b>)[a-zA-Z/!?]/.test(out), out);
+  assert.ok(out.includes('`<i>`') && out.includes('<https://a.b>'));
+});
