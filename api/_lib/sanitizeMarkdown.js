@@ -16,6 +16,16 @@ function isSafeDest(raw) {
   return !/[:&\\]/.test(dest);
 }
 
+function removeAll(text, pattern) {
+  let previous;
+  let current = text;
+  do {
+    previous = current;
+    current = current.replace(pattern, '');
+  } while (current !== previous);
+  return current;
+}
+
 function splitFences(md) {
   const segments = [];
   let current = { code: false, lines: [] };
@@ -55,17 +65,18 @@ function cleanProse(text) {
   // one line, and the opening backtick is not backslash-escaped (even backslash count).
   let out = text.replace(/(?<=(?<!\\)(?:\\\\)*)(`+)(?!`)[^\n]*?[^`\n]\1(?!`)/g, keep);
 
-  // Removing a tag can assemble a new one (<<b>script>), so repeat until stable.
+  // Removing a tag can assemble a new one (<<b>script>), so every removal repeats until stable,
+  // and the whole set repeats until nothing changes.
   for (let pass = 0; pass < 20; pass++) {
     const before = out;
+    out = removeAll(out, /<script\b[\s\S]*?(?:<\/script\s*>|$)/gi);
+    out = removeAll(out, /<style\b[\s\S]*?(?:<\/style\s*>|$)/gi);
+    out = removeAll(out, /<!--[\s\S]*?(?:-->|$)/g);
+    out = removeAll(out, /<(?:javascript|data|vbscript):[^>]*>/gi);
+    out = out.replace(/<(?:https?:\/\/|mailto:)[^>\s]+>/gi, keep);
+    out = removeAll(out, /<[!?][^>]*>/g);
+    out = removeAll(out, /<\/?[a-zA-Z][^>]*>/g);
     out = out
-      .replace(/<script\b[\s\S]*?(?:<\/script\s*>|$)/gi, '')
-      .replace(/<style\b[\s\S]*?(?:<\/style\s*>|$)/gi, '')
-      .replace(/<!--[\s\S]*?(?:-->|$)/g, '')
-      .replace(/<(?:javascript|data|vbscript):[^>]*>/gi, '')
-      .replace(/<(?:https?:\/\/|mailto:)[^>\s]+>/gi, keep)
-      .replace(/<[!?][^>]*>/g, '')
-      .replace(/<\/?[a-zA-Z][^>]*>/g, '')
       .replace(
         /(!?)\[([^\]]*)\]\(\s*(<[^>]*>|(?:[^()\s]|\([^()]*\))*)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g,
         (match, _bang, label, dest) => (isSafeDest(dest) ? match : label),
