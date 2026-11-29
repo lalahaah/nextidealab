@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test \"api/**/*.test.js\""
   },
   "dependencies": {
     "@tsparticles/engine": "^3.9.1",
@@ -16,6 +17,7 @@
     "autoprefixer": "^10.4.24",
     "clsx": "^2.1.1",
     "firebase": "^12.9.0",
+    "firebase-admin": "^14.5.1",
     "framer-motion": "^12.34.3",
     "lucide-react": "^0.575.0",
     "marked": "^18.0.0",
