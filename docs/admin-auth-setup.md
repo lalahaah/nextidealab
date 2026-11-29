@@ -24,6 +24,7 @@
 | `artifacts/{appId}/public/data/inquiries` | 관리자 | 누구나 create(필드/길이 검증), 수정·삭제는 관리자 |
 | `devlog_projects`, `devlog_logs` | 공개 | 관리자 |
 | `devlog_ideas` | 관리자 | 관리자 |
+| `devlog_revenue/{projectId}` | 관리자 | 관리자 |
 | `admins/{uid}` | 본인 문서만 get | 클라이언트 쓰기 불가 (콘솔/Admin SDK) |
 | 그 외 | 차단 | 차단 |
 
@@ -32,6 +33,6 @@
 ## 참고 / 후속 점검
 
 - `seedDevlog.js` 는 로그인 없이 클라이언트 SDK 로 쓰기 때문에 새 규칙에서는 실패한다. 다시 쓸 일이 있으면 Admin SDK 로 바꿀 것.
-- `devlog_projects` 의 수익 필드(`revenue`, `revenueHistory`, `targetMRR`)는 UI 에서만 숨겨질 뿐 문서 자체는 공개 읽기다. 완전히 비공개로 하려면 수익 데이터를 별도 컬렉션(관리자 전용)으로 분리해야 한다.
+- **수익 데이터 분리**: `revenue`, `targetMRR`, `revenueHistory` 는 공개 문서(`devlog_projects`)가 아니라 관리자 전용 `devlog_revenue/{projectId}` 에 저장된다. 기존 문서에 남은 값은 관리자가 Devlog 페이지를 처음 열 때 자동으로 이전되고 공개 문서에서 삭제된다(멱등). 배포 순서: **규칙 게시 → 코드 배포 → 관리자로 Devlog 1회 열기 → 콘솔에서 `devlog_projects` 문서에 수익 필드가 없는지 확인**.
 - Storage 버킷 규칙은 이 레포에서 관리하지 않는다. 현재 코드는 업로드를 사용하지 않지만, 콘솔에서 쓰기 규칙이 열려 있지 않은지 확인할 것.
 - 기존 하드코딩 비밀번호는 노출된 것으로 간주 — 다른 곳에서 재사용 중이면 변경.

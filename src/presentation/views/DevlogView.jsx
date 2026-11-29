@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { db, auth } from '../../infrastructure/FirebaseConfig';
-import { collection, onSnapshot, addDoc, serverTimestamp, updateDoc, doc, query, where, getDocs, deleteDoc } from 'firebase/firestore';
+import { collection, onSnapshot, serverTimestamp, updateDoc, doc, query, where, getDocs, deleteDoc, getDoc, setDoc, deleteField, writeBatch, addDoc } from 'firebase/firestore';
 import { signOut } from 'firebase/auth';
 import { signInAsAdmin, describeAuthError, isSilentAuthError } from '../../infrastructure/AdminAuth';
 import { useApp } from '../context/AppContext';
@@ -18,7 +18,9 @@ const formatLogDate = (timestamp) => {
 };
 
 export default function DevlogView() {
-  const [projects, setProjects] = useState([]);
+  const [rawProjects, setRawProjects] = useState([]); // 공개 프로젝트 문서 (수익 필드 없음)
+  const [revenueMap, setRevenueMap] = useState({}); // 관리자 전용 devlog_revenue/{projectId}
+  const migratedRef = useRef(new Set());
   const [logs, setLogs] = useState([]);
   const [ideas, setIdeas] = useState([]); // 아이디어 보관함
   const [projectLogs, setProjectLogs] = useState([]); // 특정 프로젝트용 로그
@@ -35,6 +37,18 @@ export default function DevlogView() {
   // Auth & Admin State
   // 관리자 여부는 AppContext 에서 판정 (익명 계정 제외 + admins/{uid} 등록 확인)
   const { isAdmin } = useApp();
+
+  // 수익 데이터는 관리자 전용 컬렉션(devlog_revenue)에서만 합쳐진다.
+  // 아직 이전되지 않은 레거시 필드(legacyRevenue)는 이전 완료 전까지 폴백으로 사용.
+  const projects = useMemo(() => rawProjects.map(p => {
+    const r = (isAdmin && (revenueMap[p.id] || p.legacyRevenue)) || {};
+    return {
+      ...p,
+      revenue: r.revenue || 0,
+      targetMRR: r.targetMRR || 0,
+      revenueHistory: r.revenueHistory || [],
+    };
+  }), [rawProjects, revenueMap, isAdmin]);
   const [loginError, setLoginError] = useState('');
 
   // Modal State
@@ -110,9 +124,10 @@ export default function DevlogView() {
           type: (data.tags || []).join(' / ') || data.type || '',
           tags: data.tags || [],
           stack: data.stack || [],
-          revenue: data.revenue || 0,
-          targetMRR: data.targetMRR || 0,
-          revenueHistory: data.revenueHistory || [],
+          // 수익 필드는 더 이상 공개 문서에 저장하지 않는다. 남아 있는 레거시 값만 이전용으로 보관.
+          legacyRevenue: ('revenue' in data || 'targetMRR' in data || 'revenueHistory' in data)
+            ? { revenue: data.revenue ?? 0, targetMRR: data.targetMRR ?? null, revenueHistory: data.revenueHistory || [] }
+            : null,
           deployUrl: data.deployUrl || null,
           githubUrl: data.githubUrl || null,
           nextAction: data.nextAction || null,
@@ -129,7 +144,7 @@ export default function DevlogView() {
         const timeB = b.createdAt?.seconds || b.startedAt?.seconds || 0;
         return timeB - timeA;
       });
-      setProjects(projectsData);
+      setRawProjects(projectsData);
       setLoading(false);
     });
 
@@ -176,12 +191,49 @@ export default function DevlogView() {
       });
     }
 
+    // Revenue Sync (Admin Only — firestore.rules 가 서버에서 강제)
+    let unsubRevenue = () => {};
+    if (isAdmin) {
+      unsubRevenue = onSnapshot(collection(db, 'devlog_revenue'), (snapshot) => {
+        const map = {};
+        snapshot.docs.forEach(d => { map[d.id] = d.data(); });
+        setRevenueMap(map);
+      }, (err) => console.error('devlog_revenue 구독 실패:', err.code || err.message));
+    } else {
+      setRevenueMap({});
+    }
+
     return () => {
       unsubProjects();
       unsubLogs();
       unsubIdeas();
+      unsubRevenue();
     };
   }, [isAdmin]);
+
+  // 1회성 이전: 공개 문서에 남아 있는 수익 필드를 devlog_revenue 로 옮기고 공개 문서에서 삭제한다.
+  // 멱등(이미 이전된 프로젝트는 건너뜀)이며, 관리자가 Devlog 를 열 때 자동 실행된다.
+  useEffect(() => {
+    if (!isAdmin) return;
+    rawProjects.forEach(async (p) => {
+      if (!p.legacyRevenue || migratedRef.current.has(p.id)) return;
+      migratedRef.current.add(p.id);
+      try {
+        const revRef = doc(db, 'devlog_revenue', p.id);
+        const existing = await getDoc(revRef);
+        if (!existing.exists()) {
+          await setDoc(revRef, { ...p.legacyRevenue, updatedAt: serverTimestamp() });
+        }
+        await updateDoc(doc(db, 'devlog_projects', p.id), {
+          revenue: deleteField(),
+          targetMRR: deleteField(),
+          revenueHistory: deleteField(),
+        });
+      } catch (err) {
+        console.error('수익 데이터 이전 실패:', p.id, err.code || err.message);
+      }
+    });
+  }, [isAdmin, rawProjects]);
 
   // 수익 히스토리 데이터 합산 및 차트용 가공
   const revenueChartData = useMemo(() => {
@@ -224,18 +276,25 @@ export default function DevlogView() {
     if (!isAdmin) return;
     setIsSaving(true);
     try {
-      await addDoc(collection(db, 'devlog_projects'), {
-        ...projectForm,
+      const { revenue, targetMRR, revenueHistory, ...publicForm } = projectForm;
+      const projectRef = doc(collection(db, 'devlog_projects'));
+      const batch = writeBatch(db);
+      batch.set(projectRef, {
+        ...publicForm,
         tags: projectForm.tags.split(',').map(t => t.trim()).filter(t => t),
         stack: projectForm.stack.split(',').map(s => s.trim()).filter(s => s),
         progress: Number(projectForm.progress),
-        revenue: Number(projectForm.revenue),
-        targetMRR: projectForm.targetMRR ? Number(projectForm.targetMRR) : null,
-        revenueHistory: projectForm.revenueHistory || [],
         startedAt: serverTimestamp(),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
+      batch.set(doc(db, 'devlog_revenue', projectRef.id), {
+        revenue: Number(revenue) || 0,
+        targetMRR: targetMRR ? Number(targetMRR) : null,
+        revenueHistory: revenueHistory || [],
+        updatedAt: serverTimestamp()
+      });
+      await batch.commit();
       setModalType(null);
       setProjectForm({ name: '', description: '', status: 'building', tags: '', stack: '', deployUrl: '', githubUrl: '', nextAction: '', progress: 0, revenue: 0, targetMRR: 0, revenueHistory: [] });
     } catch (err) {
@@ -270,17 +329,26 @@ export default function DevlogView() {
     if (!isAdmin || !selectedProject) return;
     setIsSaving(true);
     try {
-      const projectRef = doc(db, 'devlog_projects', selectedProject.id);
-      await updateDoc(projectRef, {
-        ...projectForm,
+      const { revenue, targetMRR, revenueHistory, ...publicForm } = projectForm;
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'devlog_projects', selectedProject.id), {
+        ...publicForm,
         tags: projectForm.tags.split(',').map(t => t.trim()).filter(t => t),
         stack: projectForm.stack.split(',').map(s => s.trim()).filter(s => s),
         progress: Number(projectForm.progress),
-        revenue: Number(projectForm.revenue),
-        targetMRR: projectForm.targetMRR ? Number(projectForm.targetMRR) : null,
-        revenueHistory: projectForm.revenueHistory || [],
+        // 이전 전에 저장해도 공개 문서에서 수익 필드가 사라지도록 함께 제거
+        revenue: deleteField(),
+        targetMRR: deleteField(),
+        revenueHistory: deleteField(),
         updatedAt: serverTimestamp()
       });
+      batch.set(doc(db, 'devlog_revenue', selectedProject.id), {
+        revenue: Number(revenue) || 0,
+        targetMRR: targetMRR ? Number(targetMRR) : null,
+        revenueHistory: revenueHistory || [],
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+      await batch.commit();
       setModalType(null);
       setSelectedProject(null);
     } catch (err) {
@@ -295,7 +363,10 @@ export default function DevlogView() {
     if (!isAdmin) return;
     if (window.confirm(`'${p.name}' 프로젝트를 삭제하시겠습니까?`)) {
       try {
-        await deleteDoc(doc(db, 'devlog_projects', p.id));
+        const batch = writeBatch(db);
+        batch.delete(doc(db, 'devlog_projects', p.id));
+        batch.delete(doc(db, 'devlog_revenue', p.id));
+        await batch.commit();
       } catch (err) {
         console.error('프로젝트 삭제 실패:', err);
         alert('삭제에 실패했습니다: ' + err.message);
