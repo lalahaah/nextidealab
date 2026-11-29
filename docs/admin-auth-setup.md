@@ -32,7 +32,7 @@
 
 ## 참고 / 후속 점검
 
-- `seedDevlog.js` 는 로그인 없이 클라이언트 SDK 로 쓰기 때문에 새 규칙에서는 실패한다. 다시 쓸 일이 있으면 Admin SDK 로 바꿀 것.
+- `seedDevlog.js`(로그인 없이 클라이언트 SDK 로 샘플 데이터를 쓰던 스크립트)는 새 규칙에서 동작하지 않고 운영 DB 에 샘플을 쓰는 위험이 있어 삭제했다. 필요하면 git 히스토리에서 복구.
 - **수익 데이터 분리**: `revenue`, `targetMRR`, `revenueHistory` 는 공개 문서(`devlog_projects`)가 아니라 관리자 전용 `devlog_revenue/{projectId}` 에 저장된다. 기존 문서에 남은 값은 관리자가 Devlog 페이지를 처음 열 때 자동으로 이전되고 공개 문서에서 삭제된다(멱등). 배포 순서: **규칙 게시 → 코드 배포 → 관리자로 Devlog 1회 열기 → 콘솔에서 `devlog_projects` 문서에 수익 필드가 없는지 확인**.
-- Storage 버킷 규칙은 이 레포에서 관리하지 않는다. 현재 코드는 업로드를 사용하지 않지만, 콘솔에서 쓰기 규칙이 열려 있지 않은지 확인할 것.
+- **Storage 규칙**: `storage.rules` 를 Firebase 콘솔 → Storage → Rules 에 붙여넣어 게시(읽기 공개, 쓰기 관리자 + 이미지 10MB 이하). CLI: `npx firebase-tools deploy --only storage --project <프로젝트ID>`.
 - 기존 하드코딩 비밀번호는 노출된 것으로 간주 — 다른 곳에서 재사용 중이면 변경.
