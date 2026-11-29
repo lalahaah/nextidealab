@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { db, auth } from '../../infrastructure/FirebaseConfig';
 import { collection, onSnapshot, addDoc, serverTimestamp, updateDoc, doc, query, where, getDocs, deleteDoc } from 'firebase/firestore';
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { useApp } from '../context/AppContext';
 import { Github, ExternalLink, Edit2 } from 'lucide-react';
 
 const formatLogDate = (timestamp) => {
@@ -31,7 +32,8 @@ export default function DevlogView() {
   const [viewAllLogs, setViewAllLogs] = useState(false);
 
   // Auth & Admin State
-  const [isAdmin, setIsAdmin] = useState(false);
+  // 관리자 여부는 AppContext 에서 판정 (익명 계정 제외 + admins/{uid} 등록 확인)
+  const { isAdmin } = useApp();
   const [loginError, setLoginError] = useState('');
   const [loginForm, setLoginForm] = useState({ email: '', password: '' });
 
@@ -82,11 +84,6 @@ export default function DevlogView() {
   };
 
   useEffect(() => {
-    // Auth Listener
-    const unsubAuth = onAuthStateChanged(auth, (user) => {
-      setIsAdmin(!!user);
-    });
-
     // Projects Real-time Sync
     const colProjects = collection(db, 'devlog_projects');
     const unsubProjects = onSnapshot(colProjects, (snapshot) => {
@@ -180,7 +177,6 @@ export default function DevlogView() {
     }
 
     return () => {
-      unsubAuth();
       unsubProjects();
       unsubLogs();
       unsubIdeas();

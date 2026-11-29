@@ -66,17 +66,16 @@ const MobileMenu = ({ isOpen, onClose, onNavigate, view }) => (
 
 const AppContent = () => {
   const [view, setView] = useState('home');
-  const [isAuthorized, setIsAuthorized] = useState(false);
   const [selectedPost, setSelectedPost] = useState(null);
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [scrolled, setScrolled] = useState(false);
   const [logoClickCount, setLogoClickCount] = useState(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const { selectedProject, setSelectedProject } = useApp();
+  const { selectedProject, setSelectedProject, isAdmin } = useApp();
   const { data: projects } = useProjects();
   const { data: insights } = useInsights();
-  const { data: inquiries } = useInquiries();
+  const { data: inquiries } = useInquiries(isAdmin);
 
   useEffect(() => {
     const updateMouse = (e) => setMousePosition({ x: e.clientX, y: e.clientY });
@@ -153,10 +152,10 @@ const AppContent = () => {
         {view === 'terms' && <TermsView key="terms" onNavigate={navigate} />}
         {view === 'privacy' && <PrivacyView key="privacy" onNavigate={navigate} />}
         {view === 'admin' && (
-          isAuthorized ? (
+          isAdmin ? (
             <AdminDashboard key="admin" projects={projects} insights={insights} inquiries={inquiries} onNavigate={navigate} />
           ) : (
-            <AdminAuthView key="auth" onAuthorize={() => setIsAuthorized(true)} />
+            <AdminAuthView key="auth" />
           )
         )}
       </AnimatePresence>

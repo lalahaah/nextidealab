@@ -1,11 +1,16 @@
 import { useState, useEffect } from 'react';
 import { FirestoreRepository } from '../../infrastructure/FirestoreRepository';
 
-export const useFirestoreData = (collectionName, defaultValue = []) => {
+export const useFirestoreData = (collectionName, defaultValue = [], enabled = true) => {
     const [data, setData] = useState(defaultValue);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
+        if (!enabled) {
+            setData(defaultValue);
+            setLoading(false);
+            return undefined;
+        }
         const repository = new FirestoreRepository(collectionName);
         const unsubscribe = repository.subscribe((newData) => {
             // 날짜순으로 정렬 (최신순)
@@ -35,9 +40,13 @@ export const useFirestoreData = (collectionName, defaultValue = []) => {
             
             setData(sortedData);
             setLoading(false);
+        }, (error) => {
+            console.error(`Firestore subscribe failed (${collectionName}):`, error.code || error.message);
+            setLoading(false);
         });
         return () => unsubscribe();
-    }, [collectionName]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [collectionName, enabled]);
 
     return { data, loading };
 };
@@ -50,6 +59,7 @@ export const useInsights = () => {
     return useFirestoreData('insights', []);
 };
 
-export const useInquiries = () => {
-    return useFirestoreData('inquiries', []);
+// 문의 내역은 관리자만 조회 가능 (firestore.rules) — 관리자일 때만 구독한다.
+export const useInquiries = (enabled = false) => {
+    return useFirestoreData('inquiries', [], enabled);
 };
