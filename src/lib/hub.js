@@ -21,16 +21,25 @@ export const getHubProjects = (projects) => projects
     .map(p => ({ ...p, url: toHttpUrl(p.liveUrl) }))
     .sort((a, b) => Number(!a.url) - Number(!b.url));
 
+// "이름 — 설명", "이름: 설명" 형태의 제목은 이름만 사용한다 (GA4 매개변수 값은 100자 제한).
 export const toSlug = (title) => String(title || '')
+    .split(/\s*[—–|]\s*|:\s+/)[0]
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
 
 export const buildOutboundUrl = (liveUrl, source, title) => {
     const url = new URL(liveUrl);
-    url.searchParams.set('utm_source', source);
-    url.searchParams.set('utm_medium', 'hub');
-    url.searchParams.set('utm_campaign', 'hub');
-    url.searchParams.set('utm_content', toSlug(title));
+    const utm = {
+        utm_source: source,
+        utm_medium: 'hub',
+        utm_campaign: 'hub',
+        utm_content: toSlug(title),
+    };
+    Object.entries(utm).forEach(([key, value]) => url.searchParams.set(key, value));
+    // Play 스토어는 설치 유입을 referrer 값으로 전달받는다.
+    if (url.hostname === 'play.google.com') {
+        url.searchParams.set('referrer', new URLSearchParams(utm).toString());
+    }
     return url.href;
 };
