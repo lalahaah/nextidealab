@@ -4,7 +4,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { logEvent } from 'firebase/analytics';
 import { analytics } from '../../infrastructure/FirebaseConfig';
 import { useProjects } from '../hooks/useDataHooks';
-import { getSource, getHubProjects, buildOutboundUrl, toSlug } from '../../lib/hub';
+import { getSource, getHubProjects, buildOutboundUrl, toSlug, splitTitle } from '../../lib/hub';
 
 const badge = 'shrink-0 text-[10px] uppercase tracking-widest px-2 py-0.5 rounded-full border font-bold';
 const card = 'flex items-center justify-between gap-4 p-5 rounded-xl border';
@@ -42,11 +42,13 @@ export default function LinksView() {
                 )}
 
                 {items.map(project => {
+                    const { name, tagline } = splitTitle(project.title);
+                    const featured = Boolean(project.pinned && project.url);
                     const body = (
                         <>
                             <div className="min-w-0">
-                                <h2 className="text-[17px] font-bold">{project.title}</h2>
-                                <p className="text-[13px] text-slate-400 mt-1 line-clamp-2">{project.summary || project.description}</p>
+                                <h2 className={`font-bold ${featured ? 'text-[21px] text-cyan-300' : 'text-[17px]'}`}>{name}</h2>
+                                <p className="text-[13px] text-slate-400 mt-1 line-clamp-2">{tagline || project.summary || project.description}</p>
                             </div>
                             {project.url ? (
                                 <div className="flex items-center gap-2 shrink-0">
@@ -63,7 +65,7 @@ export default function LinksView() {
                             key={project.id}
                             href={buildOutboundUrl(project.url, source, project.title)}
                             onClick={() => trackClick(project)}
-                            className={`${card} border-white/10 bg-slate-900/60 active:bg-[#242424] hover:border-cyan-500/50`}
+                            className={`${card} active:bg-[#242424] ${featured ? 'py-7 border-cyan-500/60 bg-cyan-500/10' : 'border-white/10 bg-slate-900/60 hover:border-cyan-500/50'}`}
                         >
                             {body}
                         </a>

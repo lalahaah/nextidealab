@@ -264,6 +264,11 @@ src/
 
 ## 8. 구현 로그
 
+### 2026-12-26: `/links` 카드 제목 분리, 상단 고정, Archive 비공개
+- 제목을 `—`/`:` 기준으로 이름과 한 줄 설명으로 나눠 표시 (데이터 변경 없음)
+- 관리자 화면 "상단 고정" (`pinned`) 추가
+- `status: Archive` 는 `/links`, 홈, 전체 프로젝트에서 숨김
+
 ### 2026-12-26: 소셜 프로필용 링크 허브 `/links`
 - `/links?src=<채널>`: `projects` 컬렉션을 읽어 카드 탭 한 번에 `liveUrl`로 이동 (UTM 부착, `hub_click` 이벤트)
 - `liveUrl`이 비면 "준비중", `status: Archive`는 숨김

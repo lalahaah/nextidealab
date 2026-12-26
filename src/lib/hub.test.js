@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getSource, getHubProjects, buildOutboundUrl, toSlug } from './hub.js';
+import { getSource, getHubProjects, buildOutboundUrl, toSlug, splitTitle, getPublicProjects } from './hub.js';
 
 test('getSource: src 값을 소문자로, 없거나 이상하면 direct', () => {
     assert.equal(getSource('?src=TikTok'), 'tiktok');
@@ -43,4 +43,23 @@ test('buildOutboundUrl: Play 스토어는 referrer 에도 UTM 을 담는다', ()
     const url = new URL(buildOutboundUrl('https://play.google.com/store/apps/details?id=com.a.b', 'tiktok', 'GolfCast'));
     assert.equal(url.searchParams.get('id'), 'com.a.b');
     assert.equal(url.searchParams.get('referrer'), 'utm_source=tiktok&utm_medium=hub&utm_campaign=hub&utm_content=golfcast');
+});
+
+test('splitTitle: 이름과 한 줄 설명으로 나눈다', () => {
+    assert.deepEqual(splitTitle('HonestPick — AI 리뷰 플랫폼'), { name: 'HonestPick', tagline: 'AI 리뷰 플랫폼' });
+    assert.deepEqual(splitTitle('Clauze: AI 계약서: 검토'), { name: 'Clauze', tagline: 'AI 계약서: 검토' });
+    assert.deepEqual(splitTitle('K-Rank Website'), { name: 'K-Rank Website', tagline: '' });
+});
+
+test('getHubProjects: 상단 고정은 맨 위, 단 주소 없는 것은 준비중으로 아래', () => {
+    const result = getHubProjects([
+        { id: 'a', liveUrl: 'https://a.app' },
+        { id: 'soon', liveUrl: '', pinned: true },
+        { id: 'b', liveUrl: 'https://b.app', pinned: true },
+    ]);
+    assert.deepEqual(result.map(p => p.id), ['b', 'a', 'soon']);
+});
+
+test('getPublicProjects: Archive 는 공개 화면에서 제외', () => {
+    assert.deepEqual(getPublicProjects([{ id: 'a' }, { id: 'b', status: 'Archive' }]).map(p => p.id), ['a']);
 });

@@ -15,15 +15,26 @@ const toHttpUrl = (value) => {
     }
 };
 
-// Archive 는 숨긴다. url 이 null 이면 "준비중". 공개된 프로젝트를 위로 올리고 그 안의 순서는 유지한다.
-export const getHubProjects = (projects) => projects
-    .filter(p => p.status !== 'Archive')
-    .map(p => ({ ...p, url: toHttpUrl(p.liveUrl) }))
-    .sort((a, b) => Number(!a.url) - Number(!b.url));
+// Archive 는 /links, 홈, 전체 프로젝트 등 모든 공개 화면에서 숨긴다.
+export const getPublicProjects = (projects) => projects.filter(p => p.status !== 'Archive');
 
-// "이름 — 설명", "이름: 설명" 형태의 제목은 이름만 사용한다 (GA4 매개변수 값은 100자 제한).
-export const toSlug = (title) => String(title || '')
-    .split(/\s*[—–|]\s*|:\s+/)[0]
+// url 이 null 이면 "준비중". 순서는 상단 고정 → 공개 → 준비중, 같은 그룹 안에서는 기존 순서 유지.
+export const getHubProjects = (projects) => {
+    const rank = (p) => (!p.url ? 2 : p.pinned ? 0 : 1);
+    return getPublicProjects(projects)
+        .map(p => ({ ...p, url: toHttpUrl(p.liveUrl) }))
+        .sort((a, b) => rank(a) - rank(b));
+};
+
+// "이름 — 설명", "이름: 설명" 형태의 제목을 나눈다.
+export const splitTitle = (title) => {
+    const text = String(title || '').trim();
+    const match = text.match(/^(.+?)(?:\s*[—–|]\s*|:\s+)(.+)$/);
+    return match ? { name: match[1], tagline: match[2] } : { name: text, tagline: '' };
+};
+
+// 측정값에는 이름만 사용한다 (GA4 매개변수 값은 100자 제한).
+export const toSlug = (title) => splitTitle(title).name
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '-')
     .replace(/^-+|-+$/g, '');
