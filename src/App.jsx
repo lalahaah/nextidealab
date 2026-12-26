@@ -12,6 +12,7 @@ import { AdminDashboard } from './presentation/views/AdminDashboard';
 import { AdminAuthView } from './presentation/views/AdminAuthView';
 import { TermsView, PrivacyView } from './presentation/views/LegalViews';
 import { SEO } from './presentation/components/SEO';
+import { getPublicProjects } from './lib/hub';
 import DevlogView from './presentation/views/DevlogView.jsx';
 
 const MobileMenu = ({ isOpen, onClose, onNavigate, view }) => (
@@ -144,8 +145,8 @@ const AppContent = () => {
       />
 
       <AnimatePresence mode="wait">
-        {view === 'home' && <HomeView key="home" projects={projects} insights={insights} onNavigate={navigate} />}
-        {view === 'projects' && <AllProjectsView key="projects" projects={projects} onNavigate={navigate} />}
+        {view === 'home' && <HomeView key="home" projects={getPublicProjects(projects)} insights={insights} onNavigate={navigate} />}
+        {view === 'projects' && <AllProjectsView key="projects" projects={getPublicProjects(projects)} onNavigate={navigate} />}
         {view === 'insights' && <AllInsightsView key="insights" insights={insights} onNavigate={navigate} />}
         {view === 'devlog' && <DevlogView key="devlog" />}
         {view === 'insight-detail' && <InsightDetailView key="detail" post={selectedPost} onNavigate={navigate} />}
