@@ -264,6 +264,11 @@ src/
 
 ## 8. 구현 로그
 
+### 2026-12-26: 소셜 프로필용 링크 허브 `/links`
+- `/links?src=<채널>`: `projects` 컬렉션을 읽어 카드 탭 한 번에 `liveUrl`로 이동 (UTM 부착, `hub_click` 이벤트)
+- `liveUrl`이 비면 "준비중", `status: Archive`는 숨김
+- 링크 미리보기용 OG/Twitter 메타를 `index.html`에 정적으로 추가, `public/default-og.png` 추가
+
 ### 2026-08-01: SPA 404 에러 해결 및 sitemap.xml 추가
 - vercel.json에 rewrites 룰을 추가하여 새로고침/직접접근 시 SPA 라우팅(404) 문제 해결
 - public 폴더에 SEO 향상을 위한 sitemap.xml 생성
