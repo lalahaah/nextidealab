@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getSource, getHubProjects, buildOutboundUrl } from './hub.js';
+import { getSource, getHubProjects, buildOutboundUrl, toSlug } from './hub.js';
 
 test('getSource: src 값을 소문자로, 없거나 이상하면 direct', () => {
     assert.equal(getSource('?src=TikTok'), 'tiktok');
@@ -31,4 +31,16 @@ test('buildOutboundUrl: UTM을 붙이고 기존 쿼리와 해시는 유지', () 
     assert.equal(url.searchParams.get('utm_campaign'), 'hub');
     assert.equal(url.searchParams.get('utm_content'), 'face-lab-얼굴');
     assert.equal(url.hash, '#top');
+});
+
+test('toSlug: 긴 제목은 구분자 앞의 서비스 이름만 쓴다', () => {
+    assert.equal(toSlug('팝업맵 — 지금 열려있는 팝업 지도'), '팝업맵');
+    assert.equal(toSlug('VibeRef Clipper: 디자인 레퍼런스 도구'), 'viberef-clipper');
+    assert.equal(toSlug('K-Rank Website'), 'k-rank-website');
+});
+
+test('buildOutboundUrl: Play 스토어는 referrer 에도 UTM 을 담는다', () => {
+    const url = new URL(buildOutboundUrl('https://play.google.com/store/apps/details?id=com.a.b', 'tiktok', 'GolfCast'));
+    assert.equal(url.searchParams.get('id'), 'com.a.b');
+    assert.equal(url.searchParams.get('referrer'), 'utm_source=tiktok&utm_medium=hub&utm_campaign=hub&utm_content=golfcast');
 });
