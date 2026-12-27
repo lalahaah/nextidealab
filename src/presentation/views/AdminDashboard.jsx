@@ -67,6 +67,7 @@ export const AdminDashboard = ({ projects, insights, inquiries, onNavigate }) =>
             techStack: [],
             summary: '',
             liveUrl: '',
+            pinned: false,
             socialLinks: { github: '', instagram: '', tiktok: '', threads: '' }
         };
         return { ...base, readTime: '5 min', contentFormat: 'richtext' };
@@ -291,6 +292,17 @@ export const AdminDashboard = ({ projects, insights, inquiries, onNavigate }) =>
                                 {activeTab === 'projects' && (
                                     <div className="space-y-6 pt-6 border-t border-white/5">
                                         <h4 className="text-[10px] uppercase text-cyan-500 font-bold tracking-widest">Links & Social</h4>
+                                        <button
+                                            type="button"
+                                            onClick={() => setEditingItem({ ...editingItem, pinned: !editingItem.pinned })}
+                                            aria-pressed={Boolean(editingItem.pinned)}
+                                            className={cn(
+                                                "px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all border",
+                                                editingItem.pinned ? "bg-cyan-500/20 border-cyan-500/50 text-cyan-400" : "bg-slate-900 border-white/5 text-slate-500 hover:border-white/10 hover:text-slate-300"
+                                            )}
+                                        >
+                                            {editingItem.pinned ? '✓ ' : ''}/links 상단 고정
+                                        </button>
                                         <div className="grid grid-cols-2 gap-4">
                                             <div><label className="text-[10px] uppercase text-slate-500 mb-1 block font-bold">Live URL</label><input placeholder="https://..." value={editingItem.liveUrl || ''} onChange={e => setEditingItem({ ...editingItem, liveUrl: e.target.value })} /></div>
                                             <div><label className="text-[10px] uppercase text-slate-500 mb-1 block font-bold">GitHub</label><input placeholder="https://github.com/..." value={editingItem.socialLinks?.github || editingItem.githubUrl || ''} onChange={e => setEditingItem({ ...editingItem, socialLinks: { ...(editingItem.socialLinks || {}), github: e.target.value } })} /></div>
